@@ -445,13 +445,14 @@ function dividir(id0){const occ=CALC.info.filter(o=>o.occ&&o.last&&o.last.a>0).s
  const get=id=>CALC.info[byId[id].i];
  $('#modalBody').innerHTML=`<div class="ph"><h3>Dividir lote</h3><button class="x" id="mx">✕</button></div>
  <label style="margin-top:0">Lote a dividir (piquete)</label><select id="vL">${occ.map(o=>`<option value="${o.p.id}" ${o.p.id===first?'selected':''}>${o.p.id} · ${o.last.a} cab. · ${fmt(o.last.w||pw)} kg</option>`).join('')}</select>
- ${[1,2,3].map(i=>`<div class="g2"><div><label>Destino ${i}${i>1?' (opcional)':''}</label><select id="vD${i}"></select></div><div><label>Animais (cab.)</label><input id="vN${i}" type="number" inputmode="numeric" min="1"></div></div>`).join('')}
+ ${[1,2,3].map(i=>`<div class="g2"><div><label>Destino ${i}${i>1?' (opcional)':''}</label><select id="vD${i}"></select></div><div><label>Animais (cab.)</label><input id="vN${i}" type="number" inputmode="numeric" min="1"></div></div><label>Peso médio no destino ${i} (kg)</label><input id="vP${i}" type="number" inputmode="decimal" step="0.1" min="0" placeholder="em branco = peso do lote">`).join('')}
+ <label>Peso médio dos que ficam (kg)</label><input id="vPo" type="number" inputmode="decimal" step="0.1" min="0" placeholder="em branco = peso do lote">
  <label>Data</label><input type="date" id="vT" value="${T}">
  <div class="card" id="vRes" style="margin-top:12px"></div>
  <label>Responsável</label><input id="vR" value="${esc(S.resp)}" placeholder="seu nome"><label>Observação</label><textarea id="vO" rows="2"></textarea>
  <div class="btns" style="margin-top:14px"><button class="btn sec" id="fc">Cancelar</button><button class="btn" id="fs">Dividir</button></div>`;
  $('#modal').classList.add('on');$('#mx').onclick=$('#fc').onclick=closeModal;
- const rows=()=>[1,2,3].map(i=>({id:$('#vD'+i).value,n:+$('#vN'+i).value||0})).filter(x=>x.id||x.n);
+ const rows=()=>[1,2,3].map(i=>({id:$('#vD'+i).value,n:+$('#vN'+i).value||0,w:+$('#vP'+i).value||0})).filter(x=>x.id||x.n);
  const fill=()=>{const org=$('#vL').value;[1,2,3].forEach(i=>{const e=$('#vD'+i),cur=e.value;e.innerHTML='<option value="">Escolher…</option>'+all.filter(o=>o.p.id!==org).map(o=>`<option value="${o.p.id}">${o.p.id}${o.occ&&o.last?' · '+o.last.a+' cab.':' · livre'}</option>`).join('');if(cur!==org)e.value=cur})};
  const show=()=>{const L=get($('#vL').value).last,tot=rows().reduce((a,x)=>a+x.n,0),rest=L.a-tot;
   $('#vRes').innerHTML=rest<0?`<div class="warnb" style="margin:0">Passou ${-rest} cab. do total do lote.</div>`:`<div class="row"><span>Saem do piquete</span><span>${tot} cab.</span></div><div class="row"><b>Ficam em ${$('#vL').value}</b><b>${rest} cab.</b></div>`};
@@ -465,8 +466,8 @@ function dividir(id0){const occ=CALC.info.filter(o=>o.occ&&o.last&&o.last.a>0).s
   S.resp=r;const st=new Date().toISOString(),nid=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ex=$('#vO').value.trim()?'. '+$('#vO').value.trim():'';
   const add=(p,t,a,w,o)=>S.events.push({id:nid(),stamp:st,d,r,src:'local',sent:false,h:null,p,t,a,w,o});
   const w=L.w||pw,res='Divisão: '+R.map(x=>x.n+' para '+x.id).join(', ')+ex;
-  add(org,'S',null,null,res);if(rest>0)add(org,'E',rest,w,res);
-  R.forEach(x=>{const o=get(x.id);if(o.occ&&o.last&&o.last.a>0){const A=o.last.a+x.n,W=Math.round((o.last.a*(o.last.w||pw)+x.n*w)/A*10)/10,ob='Acréscimo: +'+x.n+' cab. vindos de '+org+ex;add(x.id,'S',null,null,ob);add(x.id,'E',A,W,ob)}else add(x.id,'E',x.n,w,'Lote vindo de '+org+' (divisão)'+ex)});
+  add(org,'S',null,null,res);if(rest>0)add(org,'E',rest,+$('#vPo').value||w,res);
+  R.forEach(x=>{const o=get(x.id);if(o.occ&&o.last&&o.last.a>0){const A=o.last.a+x.n,W=Math.round((o.last.a*(o.last.w||pw)+x.n*(x.w||w))/A*10)/10,ob='Acréscimo: +'+x.n+' cab. vindos de '+org+ex;add(x.id,'S',null,null,ob);add(x.id,'E',A,W,ob)}else add(x.id,'E',x.n,x.w||w,'Lote vindo de '+org+' (divisão)'+ex)});
   save();closeModal();render();toast('Lote de '+org+' dividido. Ficaram '+rest+' cab.')}}
 
 function mover(id0){const occ=CALC.info.filter(o=>o.occ&&o.last).sort((a,b)=>a.p.id<b.p.id?-1:1);
