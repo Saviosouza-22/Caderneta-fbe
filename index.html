@@ -115,7 +115,7 @@ function compute(){
   const ss=sai.filter(x=>x.p===e.p&&K(x)>ek&&K(x)<nx);const sn=ss.length?Math.min(...ss.map(x=>x.n)):null;
   const hs=sn==null?[]:ss.filter(x=>x.n===sn&&x.h>0).map(x=>x.h);
   pas.push({idx:pas.length,o:e.o||'',p:e.p,ent:e.n,sai:sn,a:+e.a||0,w:+e.w||0,hE:e.h>0?+e.h:null,hS:hs.length?hs.reduce((a,b)=>a+b)/hs.length:null,ek:e.k})});
- pas.forEach(q=>{q.prev=null;if(/^(Acréscimo|Pesagem)/.test(q.o)){const c=pas.filter(o=>o.p===q.p&&o.idx!==q.idx&&o.sai===q.ent&&o.ek<q.ek);if(c.length)q.prev=c.reduce((a,b)=>b.ek>a.ek?b:a).idx}});
+ pas.forEach(q=>{q.prev=null;if(/^(Acréscimo|Pesagem|Divisão)/.test(q.o)){const c=pas.filter(o=>o.p===q.p&&o.idx!==q.idx&&o.sai===q.ent&&o.ek<q.ek);if(c.length)q.prev=c.reduce((a,b)=>b.ek>a.ek?b:a).idx}});
  const root=q=>q.prev!=null?root(pas[q.prev]):q;pas.forEach(q=>{q.ent0=root(q).ent});
  pas.forEach(q=>{q.org=null;let best=-1;pas.forEach(o=>{if(o.idx===q.idx)return;if(o.a!==q.a||q.a<=0)return;if(!(Math.abs(o.w-q.w)<=prm.tolPeso||!o.w||!q.w))return;
    if(o.sai==null||o.sai>q.ent||q.ent-o.sai>prm.tolDias||o.p===q.p)return;best=Math.max(best,o.idx)});if(best>=0)q.org=best});pas.forEach(q=>{if(q.prev!=null)q.org=root(q).org;});
@@ -255,11 +255,11 @@ function openPad(id){$('#svg').querySelectorAll('.sel').forEach(x=>x.classList.r
   h+=`<div class="card" style="margin-top:10px"><h2>Rodadas de pastejo (${R.length})</h2>`+(R.length?Rs.slice(0,6).map(r=>`<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><b>${br(iso(r.ent))} → ${r.sai!=null?br(iso(r.sai)):'em andamento'}</b><span>${r.dias} dia(s)</span></div><div style="font-size:12px;color:var(--mut)">${r.a} cab. · ${fmt(r.w0)}${r.w1&&Math.round(r.w1)!==Math.round(r.w0)?' → '+fmt(r.w1):''} kg · ${fmt(r.lot,2)} UA/ha · ${fmt(r.pres,1)} UA·dia/ha${r.desc!=null?' · descanso antes: '+r.desc+' d':''}</div></div>`).join('')+(R.length>6?`<div style="font-size:12px;color:var(--mut);padding-top:4px">+ ${R.length-6} rodada(s) anterior(es)</div>`:'')+(R.length>1?`<div style="font-size:12px;color:var(--mut);padding-top:6px">Média: ${fmt(R.reduce((x,r)=>x+r.dias,0)/R.length,0)} dias de ocupação · pressão ${fmt(R.reduce((x,r)=>x+r.pres,0)/R.length,1)} UA·dia/ha`+(R.filter(r=>r.desc!=null).length?' · descanso '+fmt(R.filter(r=>r.desc!=null).reduce((x,r)=>x+r.desc,0)/R.filter(r=>r.desc!=null).length,0)+' d':'')+`</div>`:''):'<div style="color:var(--mut);font-size:14px">Nenhuma rodada registrada.</div>')+`</div>`}
  {const al=S.apl.filter(a=>a.p===id).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:((b.stamp||'')>(a.stamp||'')?1:-1));
   h+=`<div class="card" style="margin-top:10px"><h2>Adubação e pulverização</h2>`+(al.length?al.slice(0,5).map(a=>{const k=APLK[a.k]||APLK.A;return`<div class="row"><span>${k.i} ${k.n}: ${esc(a.prod)}<br><small>${br(a.d)}${aplDose(a)?' · '+aplDose(a):''}${a.r?' · '+esc(a.r):''}</small></span></div>`}).join('')+(al.length>5?`<div style="font-size:12px;color:var(--mut);padding-top:4px">+ ${al.length-5} anterior(es) em Registros › Aplicações</div>`:''):'<div style="color:var(--mut);font-size:14px">Nenhuma aplicação neste piquete.</div>')+`</div>`}
- h+=`<div class="btns" style="margin-top:12px">${o.occ?'<button class="btn" id="bS">+ Saída</button>':'<button class="btn" id="bE">+ Entrada</button>'}<button class="btn sec" id="bF">+ Suplemento</button><button class="btn sec" id="bL">+ Adubação/Pulveriz.</button>${o.occ?'<button class="btn sec" id="bU">Unir lotes</button><button class="btn sec" id="bA">+ Animais no lote</button><button class="btn sec" id="bW">+ Pesagem</button>':''}</div>`;
+ h+=`<div class="btns" style="margin-top:12px">${o.occ?'<button class="btn" id="bS">+ Saída</button>':'<button class="btn" id="bE">+ Entrada</button>'}<button class="btn sec" id="bF">+ Suplemento</button><button class="btn sec" id="bL">+ Adubação/Pulveriz.</button>${o.occ?'<button class="btn sec" id="bU">Unir lotes</button><button class="btn sec" id="bD">Dividir lote</button><button class="btn sec" id="bA">+ Animais no lote</button><button class="btn sec" id="bW">+ Pesagem</button>':''}</div>`;
  const cont=new Set(o.mine.filter(q=>q.prev!=null).map(q=>q.prev));const mine=o.mine.filter(q=>!cont.has(q.idx)).sort((a,b)=>b.ent-a.ent).slice(0,5);
  $('#sheetBody').innerHTML=h;$('#sheet').classList.add('on');
  $('#cl').onclick=closeSheet;
- if($('#bE'))$('#bE').onclick=()=>form(id,'E');if($('#bS'))$('#bS').onclick=()=>mover(id);if($('#bU'))$('#bU').onclick=()=>unir(id);if($('#bA'))$('#bA').onclick=()=>acrescentar(id);if($('#bW'))$('#bW').onclick=()=>pesar(id);$('#bF').onclick=()=>formSup(id);$('#bL').onclick=()=>formApl(id);
+ if($('#bE'))$('#bE').onclick=()=>form(id,'E');if($('#bS'))$('#bS').onclick=()=>mover(id);if($('#bU'))$('#bU').onclick=()=>unir(id);if($('#bD'))$('#bD').onclick=()=>dividir(id);if($('#bA'))$('#bA').onclick=()=>acrescentar(id);if($('#bW'))$('#bW').onclick=()=>pesar(id);$('#bF').onclick=()=>formSup(id);$('#bL').onclick=()=>formApl(id);
  $('#nS').onclick=()=>{const t=$('#nT').value.trim();if(!t)return toast('Escreva a observação');if(!S.resp)return toast('Informe o responsável em Ajustes');
   S.notes.push({id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),stamp:new Date().toISOString(),p:id,d:SIM||todayStr(),t,r:S.resp,src:'local',sent:false});save();render();openPad(id);toast('Observação salva em '+id)};
  document.querySelectorAll('[data-ndel]').forEach(b=>b.onclick=()=>{const n=S.notes.find(x=>x.id===b.dataset.ndel);if(!n)return;ask('Excluir a observação de <b>'+id+'</b> em '+br(n.d)+'?','Excluir',()=>{if(syncOn()&&n.sent){sync({del:{nt:[n.id]}}).then(r=>{toast(r&&r.ok&&r.del==='ok'?'Observação excluída':r&&r.del==='sem-permissao'?'Código de administrador incorreto':'Não foi possível excluir agora. Tente de novo');openPad(id)});return}S.notes.splice(S.notes.indexOf(n),1);save();render();openPad(id);toast('Observação excluída')})})}
@@ -438,6 +438,36 @@ function pesar(id0){const occ=CALC.info.filter(o=>o.occ&&o.last&&o.last.a>0).sor
   S.events.push(Object.assign({id:nid(),stamp:st,t:'S',a:null,w:null,o:ob},base));
   S.events.push(Object.assign({id:nid(),stamp:st,t:'E',a:c.L.a,w:W,o:ob},base));
   save();closeModal();render();toast('Pesagem registrada em '+id+': '+fmt(W)+' kg')}}
+
+function dividir(id0){const occ=CALC.info.filter(o=>o.occ&&o.last&&o.last.a>0).sort((a,b)=>a.p.id<b.p.id?-1:1);
+ if(!occ.length)return toast('Nenhum lote nos piquetes agora');closeSheet();const T=SIM||todayStr(),pw=S.params.pesoUA;
+ const first=id0&&occ.some(o=>o.p.id===id0)?id0:occ[0].p.id;const all=CALC.info.slice().sort((a,b)=>a.p.id<b.p.id?-1:1);
+ const get=id=>CALC.info[byId[id].i];
+ $('#modalBody').innerHTML=`<div class="ph"><h3>Dividir lote</h3><button class="x" id="mx">✕</button></div>
+ <label style="margin-top:0">Lote a dividir (piquete)</label><select id="vL">${occ.map(o=>`<option value="${o.p.id}" ${o.p.id===first?'selected':''}>${o.p.id} · ${o.last.a} cab. · ${fmt(o.last.w||pw)} kg</option>`).join('')}</select>
+ ${[1,2,3].map(i=>`<div class="g2"><div><label>Destino ${i}${i>1?' (opcional)':''}</label><select id="vD${i}"></select></div><div><label>Animais (cab.)</label><input id="vN${i}" type="number" inputmode="numeric" min="1"></div></div>`).join('')}
+ <label>Data</label><input type="date" id="vT" value="${T}">
+ <div class="card" id="vRes" style="margin-top:12px"></div>
+ <label>Responsável</label><input id="vR" value="${esc(S.resp)}" placeholder="seu nome"><label>Observação</label><textarea id="vO" rows="2"></textarea>
+ <div class="btns" style="margin-top:14px"><button class="btn sec" id="fc">Cancelar</button><button class="btn" id="fs">Dividir</button></div>`;
+ $('#modal').classList.add('on');$('#mx').onclick=$('#fc').onclick=closeModal;
+ const rows=()=>[1,2,3].map(i=>({id:$('#vD'+i).value,n:+$('#vN'+i).value||0})).filter(x=>x.id||x.n);
+ const fill=()=>{const org=$('#vL').value;[1,2,3].forEach(i=>{const e=$('#vD'+i),cur=e.value;e.innerHTML='<option value="">Escolher…</option>'+all.filter(o=>o.p.id!==org).map(o=>`<option value="${o.p.id}">${o.p.id}${o.occ&&o.last?' · '+o.last.a+' cab.':' · livre'}</option>`).join('');if(cur!==org)e.value=cur})};
+ const show=()=>{const L=get($('#vL').value).last,tot=rows().reduce((a,x)=>a+x.n,0),rest=L.a-tot;
+  $('#vRes').innerHTML=rest<0?`<div class="warnb" style="margin:0">Passou ${-rest} cab. do total do lote.</div>`:`<div class="row"><span>Saem do piquete</span><span>${tot} cab.</span></div><div class="row"><b>Ficam em ${$('#vL').value}</b><b>${rest} cab.</b></div>`};
+ fill();show();$('#vL').onchange=()=>{fill();show()};[1,2,3].forEach(i=>{$('#vD'+i).onchange=show;$('#vN'+i).oninput=show});
+ $('#fs').onclick=()=>{const org=$('#vL').value,L=get(org).last,R=rows(),d=$('#vT').value,r=$('#vR').value.trim(),tot=R.reduce((a,x)=>a+x.n,0),rest=L.a-tot;
+  if(!R.length||R.some(x=>!x.id||!(x.n>0)||x.n%1))return toast('Preencha o destino e o número de animais');
+  if(new Set(R.map(x=>x.id)).size<R.length)return toast('Não repita o mesmo destino');
+  if(rest<0)return toast('O lote tem só '+L.a+' cab.');if(!d)return toast('Informe a data');if(!r)return toast('Informe o responsável');
+  if(dnum(d)>CALC.T)return toast('A data não pode ser futura');
+  if([org,...R.map(x=>x.id)].some(p=>{const o=get(p);return o.occ&&o.last&&dnum(d)<o.last.ent}))return toast('A data não pode ser antes da entrada dos lotes');
+  S.resp=r;const st=new Date().toISOString(),nid=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ex=$('#vO').value.trim()?'. '+$('#vO').value.trim():'';
+  const add=(p,t,a,w,o)=>S.events.push({id:nid(),stamp:st,d,r,src:'local',sent:false,h:null,p,t,a,w,o});
+  const w=L.w||pw,res='Divisão: '+R.map(x=>x.n+' para '+x.id).join(', ')+ex;
+  add(org,'S',null,null,res);if(rest>0)add(org,'E',rest,w,res);
+  R.forEach(x=>{const o=get(x.id);if(o.occ&&o.last&&o.last.a>0){const A=o.last.a+x.n,W=Math.round((o.last.a*(o.last.w||pw)+x.n*w)/A*10)/10,ob='Acréscimo: +'+x.n+' cab. vindos de '+org+ex;add(x.id,'S',null,null,ob);add(x.id,'E',A,W,ob)}else add(x.id,'E',x.n,w,'Lote vindo de '+org+' (divisão)'+ex)});
+  save();closeModal();render();toast('Lote de '+org+' dividido. Ficaram '+rest+' cab.')}}
 
 function mover(id0){const occ=CALC.info.filter(o=>o.occ&&o.last).sort((a,b)=>a.p.id<b.p.id?-1:1);
  if(!occ.length)return toast('Nenhum lote nos piquetes agora');closeSheet();const T=SIM||todayStr(),pw=S.params.pesoUA;
@@ -630,6 +660,6 @@ buildMap();render();addEventListener('resize',()=>{if($('#t-mapa').classList.con
  $('#updBtn').onclick=async()=>{try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload()};
  setTimeout(check,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});setInterval(check,600000);window.__checkUpdate=check})();
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
-window.__app={pesar,acrescentar,sync,mover,formSup,unir,modSheet,modData,S:()=>S,compute,render,form,openPad,setSim:v=>{SIM=v;render()},importText};
+window.__app={dividir,pesar,acrescentar,sync,mover,formSup,unir,modSheet,modData,S:()=>S,compute,render,form,openPad,setSim:v=>{SIM=v;render()},importText};
 })();
 </script></body></html>
